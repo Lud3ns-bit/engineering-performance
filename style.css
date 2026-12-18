@@ -519,7 +519,7 @@ td {
 }
 
 /* Mobile usability improvements */
-html { scroll-behavior: smooth; }
+html { scroll-behavior: auto; }
 button { touch-action: manipulation; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--orange); outline-offset: 2px;
@@ -657,4 +657,20 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+}
+
+
+/* Lenis smooth scroll integration */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+html.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
 }
