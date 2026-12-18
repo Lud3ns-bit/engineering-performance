@@ -41,7 +41,11 @@
         <small>PROCESS ENGINEERING / WORKSPACE</small>
         <h1 id="pageTitle">Dashboard</h1>
       </div>
-      <button class="primary-btn" id="backupBtn">Backup Data</button>
+      <div class="form-actions">
+        <button class="primary-btn" id="backupBtn">Backup Data</button>
+        <button class="primary-btn" id="restoreBtn" type="button">Restore Data</button>
+        <input id="restoreFileInput" type="file" accept=".json,application/json" hidden>
+      </div>
     </header>
 
     <section class="content" id="viewContainer">
