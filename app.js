@@ -963,6 +963,12 @@ function showQualityForm() {
           ${(appData.cpars || []).map(item => `<option value="${escapeHTML(item.number)}">${escapeHTML(item.number)} - ${escapeHTML(item.product || "")}</option>`).join("")}
         </select>
       </label>
+      <label>CPAR Terkait (Opsional)
+        <select name="relatedCpar">
+          <option value="">Tidak terkait CPAR</option>
+          ${(appData.cpars || []).map(item => `<option value="${escapeHTML(item.number)}">${escapeHTML(item.number)} - ${escapeHTML(item.product || "")}</option>`).join("")}
+        </select>
+      </label>
       <div class="form-actions">
         <button type="button" class="btn-cancel" id="cancelQuality">Batal</button>
         <button type="submit" class="primary-btn">Simpan Data</button>
@@ -1137,6 +1143,18 @@ function showProjectForm() {
         </label>
         <label>Target Selesai
           <input type="date" name="targetDate" required>
+        </label>
+        <label>Trial Terkait (Opsional)
+          <select name="relatedTrial">
+            <option value="">Tidak terkait Trial</option>
+            ${(appData.trials || []).map(item => `<option value="${escapeHTML(item.number)}">${escapeHTML(item.number)} - ${escapeHTML(item.title || "")}</option>`).join("")}
+          </select>
+        </label>
+        <label>CPAR Terkait (Opsional)
+          <select name="relatedCpar">
+            <option value="">Tidak terkait CPAR</option>
+            ${(appData.cpars || []).map(item => `<option value="${escapeHTML(item.number)}">${escapeHTML(item.number)} - ${escapeHTML(item.product || "")}</option>`).join("")}
+          </select>
         </label>
         <label>Trial Terkait (Opsional)
           <select name="relatedTrial">
@@ -1378,6 +1396,20 @@ function showSavingForm() {
       <label>Catatan / Bukti Validasi
         <textarea name="notes" rows="2" placeholder="Nomor dokumen, hasil verifikasi, atau catatan tambahan"></textarea>
       </label>
+      <div class="form-grid">
+        <label>Project Terkait (Opsional)
+          <select name="relatedProject">
+            <option value="">Tidak terkait Project</option>
+            ${(appData.projects || []).map(item => `<option value="${escapeHTML(item.number)}">${escapeHTML(item.number)} - ${escapeHTML(item.name || "")}</option>`).join("")}
+          </select>
+        </label>
+        <label>Trial Terkait (Opsional)
+          <select name="relatedTrial">
+            <option value="">Tidak terkait Trial</option>
+            ${(appData.trials || []).map(item => `<option value="${escapeHTML(item.number)}">${escapeHTML(item.number)} - ${escapeHTML(item.title || "")}</option>`).join("")}
+          </select>
+        </label>
+      </div>
       <div class="form-grid">
         <label>Project Terkait (Opsional)
           <select name="relatedProject">
