@@ -49,6 +49,15 @@ function showRecordEditor(module, index) {
 
   const protectedKeys = ["createdAt", "updatedAt"];
   const fields = Object.entries(record).filter(([key]) => !protectedKeys.includes(key));
+  const relationKeys = {
+    trials: ["relatedCpar"],
+    quality: ["relatedCpar"],
+    projects: ["relatedTrial", "relatedCpar"],
+    savings: ["relatedProject", "relatedTrial"]
+  }[module] || [];
+  relationKeys.forEach(key => {
+    if (!fields.some(([field]) => field === key)) fields.push([key, ""]);
+  });
   const controls = fields.map(([key, value]) => {
     const label = key.replace(/([A-Z])/g, " $1").replace(/^./, char => char.toUpperCase());
     const escaped = escapeHTML(value ?? "");
