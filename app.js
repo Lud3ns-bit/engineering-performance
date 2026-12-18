@@ -425,7 +425,8 @@ function showTrialForm() {
             <option value="">Pilih Area</option>
             <option>Molding / Sand</option>
             <option>Melting</option>
-            <option>Pouring</option>
+            <option>Fettling</option>
+            <option>Finishing</option>
             <option>Heat Treatment</option>
             <option>Machining</option>
             <option>Quality Control</option>
@@ -628,7 +629,8 @@ function showQualityForm() {
             <option value="">Pilih Area</option>
             <option>Molding / Sand</option>
             <option>Melting</option>
-            <option>Pouring</option>
+            <option>Fettling</option>
+            <option>Finishing</option>
             <option>Heat Treatment</option>
             <option>Machining</option>
             <option>Quality Control</option>
@@ -802,7 +804,8 @@ function showSavingForm() {
             <option value="">Pilih Area</option>
             <option>Molding / Sand</option>
             <option>Melting</option>
-            <option>Pouring</option>
+            <option>Fettling</option>
+            <option>Finishing</option>
             <option>Heat Treatment</option>
             <option>Machining</option>
             <option>Quality Control</option>
