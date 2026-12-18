@@ -295,6 +295,8 @@ function renderApp() {
     renderQuality();
   } else if (currentView === "savings") {
     renderSavings();
+  } else if (currentView === "projects") {
+    renderProjects();
   } else {
     renderPlaceholder(currentView);
   }
@@ -698,6 +700,218 @@ function showQualityForm() {
   });
 }
 
+
+
+function renderProjects() {
+  const projects = appData.projects || [];
+  const today = new Date().toISOString().slice(0, 10);
+  const active = projects.filter(item => ["In Progress", "Planned"].includes(item.status));
+  const completed = projects.filter(item => item.status === "Completed");
+  const overdue = projects.filter(item =>
+    item.targetDate && item.targetDate < today &&
+    !["Completed", "Cancelled"].includes(item.status)
+  );
+
+  const rows = projects.map((item, index) => {
+    const isOverdue = item.targetDate && item.targetDate < today &&
+      !["Completed", "Cancelled"].includes(item.status);
+    const statusClass = item.status === "Completed" ? "closed" :
+      (item.status === "Cancelled" ? "closed" : "open");
+    const cost = value => new Intl.NumberFormat("id-ID", {
+      style: "currency", currency: "IDR", maximumFractionDigits: 0
+    }).format(Number(value || 0));
+    return `
+      <tr>
+        <td>${escapeHTML(item.number)}</td>
+        <td>${escapeHTML(item.name)}</td>
+        <td>${escapeHTML(item.area)}</td>
+        <td>${escapeHTML(item.pic)}</td>
+        <td>${escapeHTML(item.targetDate)}</td>
+        <td>${Number(item.progress || 0)}%</td>
+        <td><span class="status ${statusClass}">${escapeHTML(item.status)}</span>${isOverdue ? '<small style="display:block;color:#f59e0b">Terlambat</small>' : ''}</td>
+        <td>${cost(item.actualCost)}</td>
+        <td><button class="delete-btn" data-project-delete="${index}">Hapus</button></td>
+      </tr>
+    `;
+  }).join("");
+
+  document.getElementById("viewContainer").innerHTML = `
+    <div class="module-heading">
+      <div>
+        <small>ENGINEERING PROJECT MANAGEMENT</small>
+        <h2>Engineering Project</h2>
+        <p>Pantau proyek improvement dari perencanaan, pelaksanaan, hingga hasil implementasi.</p>
+      </div>
+      <button class="primary-btn" id="newProjectBtn">＋ Tambah Project</button>
+    </div>
+
+    <div class="kpi-grid">
+      <article class="kpi-card">
+        <span>Total Project</span>
+        <strong>${projects.length}</strong>
+        <small>Seluruh proyek tercatat</small>
+      </article>
+      <article class="kpi-card">
+        <span>Active Project</span>
+        <strong>${active.length}</strong>
+        <small>Planned dan In Progress</small>
+      </article>
+      <article class="kpi-card">
+        <span>Completed</span>
+        <strong>${completed.length}</strong>
+        <small>Sudah selesai diimplementasikan</small>
+      </article>
+      <article class="kpi-card">
+        <span>Overdue</span>
+        <strong>${overdue.length}</strong>
+        <small>Melewati target penyelesaian</small>
+      </article>
+    </div>
+
+    <div class="panel">
+      <h3>Project Records (${projects.length})</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Project ID</th><th>Nama Project</th><th>Area</th><th>PIC</th>
+            <th>Target Selesai</th><th>Progress</th><th>Status</th><th>Actual Cost</th><th>Aksi</th>
+          </tr></thead>
+          <tbody>${rows || '<tr><td colspan="9">Belum ada project. Klik Tambah Project untuk mulai mencatat.</td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>
+    <div id="projectFormArea"></div>
+  `;
+
+  document.getElementById("newProjectBtn").addEventListener("click", showProjectForm);
+  document.querySelectorAll("[data-project-delete]").forEach(button => {
+    button.addEventListener("click", () => {
+      if (confirm("Hapus data project ini?")) {
+        appData.projects.splice(Number(button.dataset.projectDelete), 1);
+        saveData();
+      }
+    });
+  });
+}
+
+function showProjectForm() {
+  const area = document.getElementById("projectFormArea");
+  const year = new Date().getFullYear();
+  const count = (appData.projects || []).filter(item =>
+    item.number?.startsWith("PROJ-" + year)
+  ).length + 1;
+  const projectNumber = "PROJ-" + year + "-" + String(count).padStart(3, "0");
+
+  area.innerHTML = `
+    <form class="panel cpar-form" id="projectForm">
+      <h3>Tambah Engineering Project</h3>
+      <div class="form-grid">
+        <label>Project ID
+          <input value="${projectNumber}" disabled>
+        </label>
+        <label>Nama Project
+          <input name="name" required placeholder="Contoh: Gating System Optimization">
+        </label>
+        <label>Area Proses
+          <select name="area" required>
+            <option value="">Pilih Area</option>
+            <option>Molding / Sand</option>
+            <option>Melting</option>
+            <option>Fettling</option>
+            <option>Finishing</option>
+            <option>Heat Treatment</option>
+            <option>Machining</option>
+            <option>Quality Control</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label>PIC / Penanggung Jawab
+          <input name="pic" required>
+        </label>
+        <label>Tanggal Mulai
+          <input type="date" name="startDate" required>
+        </label>
+        <label>Target Selesai
+          <input type="date" name="targetDate" required>
+        </label>
+        <label>Progress (%)
+          <input type="number" name="progress" min="0" max="100" step="1" value="0" required>
+        </label>
+        <label>Status Implementasi
+          <select name="status" required>
+            <option>Planned</option>
+            <option>In Progress</option>
+            <option>On Hold</option>
+            <option>Completed</option>
+            <option>Cancelled</option>
+          </select>
+        </label>
+        <label>Estimasi Biaya (Rp)
+          <input type="number" name="estimatedCost" min="0" step="1" value="0">
+        </label>
+        <label>Biaya Aktual (Rp)
+          <input type="number" name="actualCost" min="0" step="1" value="0">
+        </label>
+      </div>
+      <label>Target / Tujuan Project
+        <textarea name="target" rows="3" required placeholder="Jelaskan target teknis atau target improvement yang ingin dicapai"></textarea>
+      </label>
+      <label>Ruang Lingkup / Deskripsi
+        <textarea name="description" rows="3" placeholder="Jelaskan rencana dan aktivitas utama project"></textarea>
+      </label>
+      <label>Hasil Implementasi
+        <textarea name="result" rows="3" placeholder="Isi hasil aktual setelah project berjalan atau selesai"></textarea>
+      </label>
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" id="cancelProject">Batal</button>
+        <button type="submit" class="primary-btn">Simpan Project</button>
+      </div>
+    </form>
+  `;
+
+  const form = document.getElementById("projectForm");
+  form.elements.startDate.value = new Date().toISOString().slice(0, 10);
+  document.getElementById("cancelProject").addEventListener("click", () => {
+    area.innerHTML = "";
+  });
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form).entries());
+    const progress = Number(data.progress);
+    const estimatedCost = Number(data.estimatedCost || 0);
+    const actualCost = Number(data.actualCost || 0);
+
+    if (!data.name.trim() || !data.pic.trim() || !data.target.trim()) {
+      alert("Nama project, PIC, dan target wajib diisi.");
+      return;
+    }
+    if (data.targetDate < data.startDate) {
+      alert("Target selesai tidak boleh lebih awal dari tanggal mulai.");
+      return;
+    }
+    if (!Number.isInteger(progress) || progress < 0 || progress > 100 ||
+        !Number.isFinite(estimatedCost) || estimatedCost < 0 ||
+        !Number.isFinite(actualCost) || actualCost < 0) {
+      alert("Progress harus 0–100% dan biaya harus berupa angka nol atau lebih.");
+      return;
+    }
+    if (data.status === "Completed" && progress !== 100) {
+      if (!confirm("Status Completed biasanya berarti progress 100%. Simpan tetap dengan progress ini?")) return;
+    }
+
+    appData.projects.push({
+      ...data,
+      number: projectNumber,
+      progress,
+      estimatedCost,
+      actualCost,
+      createdAt: new Date().toISOString()
+    });
+    saveData();
+    alert("Engineering Project berhasil disimpan!");
+  });
+}
 
 function renderSavings() {
   const records = appData.savings || [];
