@@ -32,6 +32,87 @@ function saveData() {
   }
 }
 
+function bindRecordEditors(module) {
+  document.querySelectorAll("[data-edit-record]").forEach(button => {
+    button.addEventListener("click", () => {
+      const [key, index] = button.dataset.editRecord.split(":");
+      if (key === module) showRecordEditor(key, Number(index));
+    });
+  });
+}
+
+function showRecordEditor(module, index) {
+  const records = appData[module];
+  const record = records && records[index];
+  const area = document.getElementById("recordEditArea");
+  if (!record || !area) return;
+
+  const protectedKeys = ["createdAt", "updatedAt"];
+  const fields = Object.entries(record).filter(([key]) => !protectedKeys.includes(key));
+  const controls = fields.map(([key, value]) => {
+    const label = key.replace(/([A-Z])/g, " $1").replace(/^./, char => char.toUpperCase());
+    const escaped = escapeHTML(value ?? "");
+    if (typeof value === "number") {
+      return `<label>${escapeHTML(label)}<input type="number" name="${escapeHTML(key)}" value="${escaped}" step="any"></label>`;
+    }
+    if (/^(problem|rootCause|correctiveAction|preventiveAction|objective|description|before|after|result|notes|comparison|target)$/.test(key)) {
+      return `<label>${escapeHTML(label)}<textarea name="${escapeHTML(key)}" rows="3">${escaped}</textarea></label>`;
+    }
+    return `<label>${escapeHTML(label)}<input type="${/date/i.test(key) ? "date" : "text"}" name="${escapeHTML(key)}" value="${escaped}" ${key === "number" ? "readonly" : ""}></label>`;
+  }).join("");
+
+  area.innerHTML = `
+    <form class="panel cpar-form" id="recordEditForm">
+      <h3>Edit Data — ${escapeHTML(module.toUpperCase())}</h3>
+      <div class="form-grid">${controls}</div>
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" id="cancelRecordEdit">Batal</button>
+        <button type="submit" class="primary-btn">Simpan Perubahan</button>
+      </div>
+    </form>`;
+
+  const form = document.getElementById("recordEditForm");
+  document.getElementById("cancelRecordEdit").addEventListener("click", () => area.innerHTML = "");
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const updated = { ...record };
+    for (const [key, value] of new FormData(form).entries()) {
+      updated[key] = typeof record[key] === "number" ? Number(value) : value;
+    }
+
+    if (module === "quality") {
+      if (!Number.isInteger(updated.production) || updated.production < 1 ||
+          !Number.isInteger(updated.reject) || updated.reject < 0 ||
+          updated.reject > updated.production) {
+        alert("Periksa kembali Total Production dan Total Reject.");
+        return;
+      }
+    }
+    if (module === "savings" &&
+        (!Number.isFinite(updated.baselineCost) || updated.baselineCost < 0 ||
+         !Number.isFinite(updated.actualCost) || updated.actualCost < 0)) {
+      alert("Biaya harus berupa angka nol atau lebih.");
+      return;
+    }
+    if (module === "projects") {
+      if (!Number.isInteger(updated.progress) || updated.progress < 0 || updated.progress > 100 ||
+          updated.estimatedCost < 0 || updated.actualCost < 0) {
+        alert("Progress harus 0–100% dan biaya tidak boleh negatif.");
+        return;
+      }
+      if (updated.targetDate && updated.startDate && updated.targetDate < updated.startDate) {
+        alert("Target selesai tidak boleh lebih awal dari tanggal mulai.");
+        return;
+      }
+    }
+
+    updated.updatedAt = new Date().toISOString();
+    records[index] = updated;
+    saveData();
+    alert("Perubahan data berhasil disimpan.");
+  });
+}
+
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -92,7 +173,7 @@ function renderCpar() {
       <td>${escapeHTML(x.product)}</td>
       <td>${escapeHTML(x.defect)}</td>
       <td><span class="status ${x.status === "Closed" ? "closed" : "open"}">${escapeHTML(x.status)}</span></td>
-      <td><button class="delete-btn" data-delete="${i}">Hapus</button></td>
+      <td><div class="form-actions"><button class="primary-btn" type="button" data-edit-record="cpars:${i}">Edit</button><button class="delete-btn" data-delete="${i}">Hapus</button></div></td>
     </tr>
   `).join("");
 
@@ -124,9 +205,11 @@ function renderCpar() {
     </div>
 
     <div id="cparFormArea"></div>
+    <div id="recordEditArea"></div>
   `;
 
   document.getElementById("newCparBtn").addEventListener("click", showCparForm);
+  bindRecordEditors("cpars");
 
   document.querySelectorAll("[data-delete]").forEach(button => {
     button.addEventListener("click", () => {
@@ -540,11 +623,7 @@ function renderTrials() {
       <td>${escapeHTML(x.title)}</td>
       <td>${escapeHTML(x.pic)}</td>
       <td>${escapeHTML(x.status)}</td>
-      <td>
-        <button class="delete-btn" data-trial-delete="${i}">
-          Hapus
-        </button>
-      </td>
+      <td><div class="form-actions"><button class="primary-btn" type="button" data-edit-record="trials:${i}">Edit</button><button class="delete-btn" data-trial-delete="${i}">Hapus</button></div></td>
     </tr>
   `).join("");
 
@@ -583,10 +662,12 @@ function renderTrials() {
     </div>
 
     <div id="trialFormArea"></div>
+    <div id="recordEditArea"></div>
   `;
 
   document.getElementById("newTrialBtn")
     .addEventListener("click", showTrialForm);
+  bindRecordEditors("trials");
 
   document.querySelectorAll("[data-trial-delete]").forEach(button => {
     button.addEventListener("click", () => {
@@ -750,7 +831,7 @@ function renderQuality() {
         <td>${reject.toLocaleString("id-ID")}</td>
         <td>${rate.toFixed(2)}%</td>
         <td>${escapeHTML(item.defect || "-")}</td>
-        <td><button class="delete-btn" data-quality-delete="${index}">Hapus</button></td>
+        <td><div class="form-actions"><button class="primary-btn" type="button" data-edit-record="quality:${index}">Edit</button><button class="delete-btn" data-quality-delete="${index}">Hapus</button></div></td>
       </tr>
     `;
   }).join("");
@@ -806,9 +887,11 @@ function renderQuality() {
       </div>
     </div>
     <div id="qualityFormArea"></div>
+    <div id="recordEditArea"></div>
   `;
 
   document.getElementById("newQualityBtn").addEventListener("click", showQualityForm);
+  bindRecordEditors("quality");
   document.querySelectorAll("[data-quality-delete]").forEach(button => {
     button.addEventListener("click", () => {
       if (confirm("Hapus catatan quality ini?")) {
@@ -932,7 +1015,7 @@ function renderProjects() {
         <td>${Number(item.progress || 0)}%</td>
         <td><span class="status ${statusClass}">${escapeHTML(item.status)}</span>${isOverdue ? '<small style="display:block;color:#f59e0b">Terlambat</small>' : ''}</td>
         <td>${cost(item.actualCost)}</td>
-        <td><button class="delete-btn" data-project-delete="${index}">Hapus</button></td>
+        <td><div class="form-actions"><button class="primary-btn" type="button" data-edit-record="projects:${index}">Edit</button><button class="delete-btn" data-project-delete="${index}">Hapus</button></div></td>
       </tr>
     `;
   }).join("");
@@ -983,9 +1066,11 @@ function renderProjects() {
       </div>
     </div>
     <div id="projectFormArea"></div>
+    <div id="recordEditArea"></div>
   `;
 
   document.getElementById("newProjectBtn").addEventListener("click", showProjectForm);
+  bindRecordEditors("projects");
   document.querySelectorAll("[data-project-delete]").forEach(button => {
     button.addEventListener("click", () => {
       if (confirm("Hapus data project ini?")) {
@@ -1137,7 +1222,7 @@ function renderSavings() {
         <td>${money(item.actualCost)}</td>
         <td>${money(saving)}</td>
         <td><span class="status ${item.status === "Validated" ? "closed" : "open"}">${escapeHTML(item.status)}</span></td>
-        <td><button class="delete-btn" data-saving-delete="${index}">Hapus</button></td>
+        <td><div class="form-actions"><button class="primary-btn" type="button" data-edit-record="savings:${index}">Edit</button><button class="delete-btn" data-saving-delete="${index}">Hapus</button></div></td>
       </tr>
     `;
   }).join("");
@@ -1193,9 +1278,11 @@ function renderSavings() {
       </div>
     </div>
     <div id="savingFormArea"></div>
+    <div id="recordEditArea"></div>
   `;
 
   document.getElementById("newSavingBtn").addEventListener("click", showSavingForm);
+  bindRecordEditors("savings");
   document.querySelectorAll("[data-saving-delete]").forEach(button => {
     button.addEventListener("click", () => {
       if (confirm("Hapus catatan cost saving ini?")) {
