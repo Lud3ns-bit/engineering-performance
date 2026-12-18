@@ -153,35 +153,121 @@ function nextCparNumber() {
 }
 
 function renderDashboard() {
-  const cpars = appData.cpars;
-  const trials = appData.trials;
+  const cpars = appData.cpars || [];
+  const trials = appData.trials || [];
+  const quality = appData.quality || [];
+  const savings = appData.savings || [];
+  const projects = appData.projects || [];
+  const money = value => new Intl.NumberFormat("id-ID", {
+    style: "currency", currency: "IDR", maximumFractionDigits: 0
+  }).format(Number(value || 0));
 
-  document.getElementById("kpiCpar").textContent = cpars.length;
-  document.getElementById("kpiOpen").textContent =
-    cpars.filter(x => x.status !== "Closed").length;
-  document.getElementById("kpiTrials").textContent = trials.length;
-  document.getElementById("kpiClosed").textContent =
-    cpars.filter(x => x.status === "Closed").length;
+  const openCpars = cpars.filter(item => item.status !== "Closed").length;
+  const closedCpars = cpars.filter(item => item.status === "Closed").length;
+  const successfulTrials = trials.filter(item => ["Successful", "Standardized"].includes(item.status)).length;
+  const totalProduction = quality.reduce((sum, item) => sum + Number(item.production || 0), 0);
+  const totalReject = quality.reduce((sum, item) => sum + Number(item.reject || 0), 0);
+  const rejectRate = totalProduction ? totalReject / totalProduction * 100 : 0;
+  const validatedSaving = savings.filter(item => item.status === "Validated")
+    .reduce((sum, item) => sum + Number(item.baselineCost || 0) - Number(item.actualCost || 0), 0);
+  const activeProjects = projects.filter(item => ["Planned", "In Progress"].includes(item.status)).length;
+  const completedProjects = projects.filter(item => item.status === "Completed").length;
+  const averageProgress = projects.length
+    ? projects.reduce((sum, item) => sum + Number(item.progress || 0), 0) / projects.length : 0;
+
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const now = new Date();
+  const monthlyQuality = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const records = quality.filter(item => String(item.date || "").slice(0, 7) === year + "-" + month);
+    const production = records.reduce((sum, item) => sum + Number(item.production || 0), 0);
+    const reject = records.reduce((sum, item) => sum + Number(item.reject || 0), 0);
+    return { label: monthNames[date.getMonth()], production, reject, rate: production ? reject / production * 100 : 0 };
+  });
+  const maxRate = Math.max(1, ...monthlyQuality.map(item => item.rate));
+  const monthRows = monthlyQuality.map(item => `
+    <div class="analytics-row">
+      <div class="analytics-label"><strong>${item.label}</strong><small>${item.reject.toLocaleString("id-ID")} reject / ${item.production.toLocaleString("id-ID")} produksi</small></div>
+      <div class="analytics-track"><div class="analytics-fill" style="width:${Math.min(100, item.rate / maxRate * 100)}%"></div></div>
+      <strong>${item.rate.toFixed(2)}%</strong>
+    </div>`).join("");
+
+  const statusItems = [
+    ["Open", cpars.filter(item => item.status === "Open").length],
+    ["On Progress", cpars.filter(item => item.status === "On Progress").length],
+    ["Closed", closedCpars]
+  ];
+  const statusTotal = Math.max(1, cpars.length);
+  const statusRows = statusItems.map(([label, count]) => `
+    <div class="analytics-row">
+      <div class="analytics-label"><strong>${label}</strong><small>${count} CPAR</small></div>
+      <div class="analytics-track"><div class="analytics-fill" style="width:${count / statusTotal * 100}%"></div></div>
+      <strong>${(count / statusTotal * 100).toFixed(0)}%</strong>
+    </div>`).join("");
 
   const activities = [
-    ...cpars.map(x => ({ ...x, type: "CPAR" })),
-    ...trials.map(x => ({ ...x, type: "Trial" }))
-  ].sort((a, b) =>
-    (b.createdAt || "").localeCompare(a.createdAt || "")
-  );
+    ...cpars.map(item => ({ ...item, type: "CPAR", date: item.date || item.createdAt })),
+    ...trials.map(item => ({ ...item, type: "Trial", date: item.date || item.createdAt })),
+    ...quality.map(item => ({ ...item, type: "Quality", date: item.date || item.createdAt })),
+    ...savings.map(item => ({ ...item, type: "Cost Saving", date: item.date || item.createdAt })),
+    ...projects.map(item => ({ ...item, type: "Project", date: item.startDate || item.createdAt }))
+  ].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 
-  const recent = document.getElementById("recentActivity");
+  const recentRows = activities.slice(0, 6).map(item => `
+    <div class="activity-item">
+      <strong>${escapeHTML(item.number || item.title || item.name || item.product || item.type)}</strong>
+      <small>${escapeHTML(item.type)} · ${escapeHTML(item.status || "Recorded")} · ${escapeHTML(item.date || "-")}</small>
+    </div>`).join("");
 
-  if (recent) {
-    recent.innerHTML = activities.length
-      ? activities.slice(0, 5).map(x => `
-          <div class="activity-item">
-            <strong>${escapeHTML(x.number || x.title || x.type)}</strong>
-            <small>${x.type} · ${escapeHTML(x.status || "Recorded")}</small>
-          </div>
-        `).join("")
-      : "Belum ada aktivitas tercatat.";
-  }
+  document.getElementById("viewContainer").innerHTML = `
+    <div class="welcome">
+      <small>PERFORMANCE OVERVIEW</small>
+      <h2>Engineering at a glance.</h2>
+      <p>Ringkasan performa Process Engineering berdasarkan data aktual yang tersimpan.</p>
+    </div>
+    <div class="kpi-grid">
+      <article class="kpi-card"><span>Total CPAR</span><strong>${cpars.length}</strong><small>${openCpars} perlu tindak lanjut · ${closedCpars} Closed</small></article>
+      <article class="kpi-card"><span>Reject Rate</span><strong>${rejectRate.toFixed(2)}%</strong><small>${totalReject.toLocaleString("id-ID")} reject dari ${totalProduction.toLocaleString("id-ID")} produksi</small></article>
+      <article class="kpi-card"><span>Successful Improvement</span><strong>${successfulTrials}</strong><small>Dari ${trials.length} aktivitas Trial</small></article>
+      <article class="kpi-card"><span>Validated Cost Saving</span><strong>${money(validatedSaving)}</strong><small>${savings.filter(item => item.status === "Validated").length} record tervalidasi</small></article>
+    </div>
+    <div class="kpi-grid">
+      <article class="kpi-card"><span>Engineering Projects</span><strong>${projects.length}</strong><small>${activeProjects} aktif · ${completedProjects} selesai</small></article>
+      <article class="kpi-card"><span>Average Project Progress</span><strong>${averageProgress.toFixed(1)}%</strong><small>Rata-rata seluruh proyek</small></article>
+      <article class="kpi-card"><span>Quality Records</span><strong>${quality.length}</strong><small>Catatan performa kualitas</small></article>
+      <article class="kpi-card"><span>Production Volume</span><strong>${totalProduction.toLocaleString("id-ID")}</strong><small>Total unit tercatat</small></article>
+    </div>
+    <div class="analytics-grid">
+      <div class="panel">
+        <h3>Tren Reject Rate — 6 Bulan Terakhir</h3>
+        <p>Reject rate dihitung dari total reject dibagi total produksi setiap bulan.</p>
+        <div class="analytics-list">${monthRows}</div>
+      </div>
+      <div class="panel">
+        <h3>Status CPAR</h3>
+        <p>Distribusi seluruh CPAR yang tersimpan.</p>
+        <div class="analytics-list">${statusRows}</div>
+      </div>
+    </div>
+    <div class="analytics-grid">
+      <div class="panel">
+        <h3>Ringkasan Improvement & Project</h3>
+        <div class="analytics-summary">
+          <div><span>Trial Successful / Standardized</span><strong>${successfulTrials} / ${trials.length}</strong></div>
+          <div><span>Project Completed</span><strong>${completedProjects} / ${projects.length}</strong></div>
+          <div><span>Project Aktif</span><strong>${activeProjects}</strong></div>
+          <div><span>Cost Saving Pending</span><strong>${savings.filter(item => item.status !== "Validated").length}</strong></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Aktivitas Terbaru</h3>
+        <div>${recentRows || "Belum ada aktivitas tercatat."}</div>
+      </div>
+    </div>
+    <p class="notice">Dashboard menghitung data dari browser/perangkat ini saja. Pastikan data sudah diinput dan backup dilakukan secara berkala.</p>
+  `;
 }
 
 function renderCpar() {
@@ -530,8 +616,8 @@ function renderApp() {
     button.classList.toggle("active", button.dataset.view === currentView);
   });
 
-    if (currentView === "dashboard") {
-    location.reload();
+  if (currentView === "dashboard") {
+    renderDashboard();
   } else if (currentView === "cpar") {
     renderCpar();
   } else if (currentView === "trials") {
