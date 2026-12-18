@@ -634,6 +634,7 @@ function renderTrials() {
       <td>${escapeHTML(x.title)}</td>
       <td>${escapeHTML(x.pic)}</td>
       <td>${escapeHTML(x.status)}</td>
+      <td>${escapeHTML(x.relatedCpar || "-")}</td>
       <td><div class="form-actions"><button class="primary-btn" type="button" data-edit-record="trials:${i}">Edit</button><button class="delete-btn" data-trial-delete="${i}">Hapus</button></div></td>
     </tr>
   `).join("");
@@ -662,11 +663,12 @@ function renderTrials() {
               <th>Improvement</th>
               <th>PIC</th>
               <th>Status</th>
+              <th>CPAR Terkait</th>
               <th>Aksi</th>
             </tr>
           </thead>
           <tbody>
-            ${rows || '<tr><td colspan="7">Belum ada data trial.</td></tr>'}
+            ${rows || '<tr><td colspan="8">Belum ada data trial.</td></tr>'}
           </tbody>
         </table>
       </div>
@@ -842,6 +844,7 @@ function renderQuality() {
         <td>${reject.toLocaleString("id-ID")}</td>
         <td>${rate.toFixed(2)}%</td>
         <td>${escapeHTML(item.defect || "-")}</td>
+        <td>${escapeHTML(item.relatedCpar || "-")}</td>
         <td><div class="form-actions"><button class="primary-btn" type="button" data-edit-record="quality:${index}">Edit</button><button class="delete-btn" data-quality-delete="${index}">Hapus</button></div></td>
       </tr>
     `;
@@ -891,9 +894,9 @@ function renderQuality() {
         <table>
           <thead><tr>
             <th>Tanggal</th><th>Area</th><th>Produk</th><th>Part Number</th>
-            <th>Production</th><th>Reject</th><th>Reject Rate</th><th>Defect</th><th>Aksi</th>
+            <th>Production</th><th>Reject</th><th>Reject Rate</th><th>Defect</th><th>CPAR Terkait</th><th>Aksi</th>
           </tr></thead>
-          <tbody>${rows || '<tr><td colspan="9">Belum ada data quality. Klik Input Quality Data untuk mulai mencatat.</td></tr>'}</tbody>
+          <tbody>${rows || '<tr><td colspan="10">Belum ada data quality. Klik Input Quality Data untuk mulai mencatat.</td></tr>'}</tbody>
         </table>
       </div>
     </div>
@@ -1038,6 +1041,7 @@ function renderProjects() {
         <td>${Number(item.progress || 0)}%</td>
         <td><span class="status ${statusClass}">${escapeHTML(item.status)}</span>${isOverdue ? '<small style="display:block;color:#f59e0b">Terlambat</small>' : ''}</td>
         <td>${cost(item.actualCost)}</td>
+        <td>${escapeHTML(item.relatedTrial || "-")} / ${escapeHTML(item.relatedCpar || "-")}</td>
         <td><div class="form-actions"><button class="primary-btn" type="button" data-edit-record="projects:${index}">Edit</button><button class="delete-btn" data-project-delete="${index}">Hapus</button></div></td>
       </tr>
     `;
@@ -1082,9 +1086,9 @@ function renderProjects() {
         <table>
           <thead><tr>
             <th>Project ID</th><th>Nama Project</th><th>Area</th><th>PIC</th>
-            <th>Target Selesai</th><th>Progress</th><th>Status</th><th>Actual Cost</th><th>Aksi</th>
+            <th>Target Selesai</th><th>Progress</th><th>Status</th><th>Actual Cost</th><th>Trial / CPAR</th><th>Aksi</th>
           </tr></thead>
-          <tbody>${rows || '<tr><td colspan="9">Belum ada project. Klik Tambah Project untuk mulai mencatat.</td></tr>'}</tbody>
+          <tbody>${rows || '<tr><td colspan="10">Belum ada project. Klik Tambah Project untuk mulai mencatat.</td></tr>'}</tbody>
         </table>
       </div>
     </div>
@@ -1269,6 +1273,7 @@ function renderSavings() {
         <td>${money(item.actualCost)}</td>
         <td>${money(saving)}</td>
         <td><span class="status ${item.status === "Validated" ? "closed" : "open"}">${escapeHTML(item.status)}</span></td>
+        <td>${escapeHTML(item.relatedProject || "-")} / ${escapeHTML(item.relatedTrial || "-")}</td>
         <td><div class="form-actions"><button class="primary-btn" type="button" data-edit-record="savings:${index}">Edit</button><button class="delete-btn" data-saving-delete="${index}">Hapus</button></div></td>
       </tr>
     `;
@@ -1318,9 +1323,9 @@ function renderSavings() {
         <table>
           <thead><tr>
             <th>Tanggal</th><th>Area</th><th>Kategori</th><th>Improvement</th>
-            <th>Baseline Cost</th><th>Actual Cost</th><th>Saving</th><th>Status</th><th>Aksi</th>
+            <th>Baseline Cost</th><th>Actual Cost</th><th>Saving</th><th>Status</th><th>Project / Trial</th><th>Aksi</th>
           </tr></thead>
-          <tbody>${rows || '<tr><td colspan="9">Belum ada data cost saving.</td></tr>'}</tbody>
+          <tbody>${rows || '<tr><td colspan="10">Belum ada data cost saving.</td></tr>'}</tbody>
         </table>
       </div>
     </div>
