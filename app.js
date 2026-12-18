@@ -293,6 +293,8 @@ function renderApp() {
     renderTrials();
   } else if (currentView === "quality") {
     renderQuality();
+  } else if (currentView === "savings") {
+    renderSavings();
   } else {
     renderPlaceholder(currentView);
   }
@@ -691,5 +693,185 @@ function showQualityForm() {
     });
     saveData();
     alert("Data Quality Performance berhasil disimpan!");
+  });
+}
+
+
+function renderSavings() {
+  const records = appData.savings || [];
+  const validated = records.filter(item => item.status === "Validated");
+  const totalSaving = validated.reduce((sum, item) => sum + (Number(item.baselineCost || 0) - Number(item.actualCost || 0)), 0);
+  const pending = records.filter(item => item.status !== "Validated").length;
+
+  const money = value => new Intl.NumberFormat("id-ID", {
+    style: "currency", currency: "IDR", maximumFractionDigits: 0
+  }).format(Number(value || 0));
+
+  const rows = records.map((item, index) => {
+    const saving = Number(item.baselineCost || 0) - Number(item.actualCost || 0);
+    return `
+      <tr>
+        <td>${escapeHTML(item.date)}</td>
+        <td>${escapeHTML(item.area)}</td>
+        <td>${escapeHTML(item.category)}</td>
+        <td>${escapeHTML(item.description)}</td>
+        <td>${money(item.baselineCost)}</td>
+        <td>${money(item.actualCost)}</td>
+        <td>${money(saving)}</td>
+        <td><span class="status ${item.status === "Validated" ? "closed" : "open"}">${escapeHTML(item.status)}</span></td>
+        <td><button class="delete-btn" data-saving-delete="${index}">Hapus</button></td>
+      </tr>
+    `;
+  }).join("");
+
+  document.getElementById("viewContainer").innerHTML = `
+    <div class="module-heading">
+      <div>
+        <small>ENGINEERING COST IMPROVEMENT</small>
+        <h2>Cost Saving</h2>
+        <p>Catat penghematan biaya berdasarkan perbandingan biaya sebelum dan sesudah improvement.</p>
+      </div>
+      <button class="primary-btn" id="newSavingBtn">＋ Input Cost Saving</button>
+    </div>
+
+    <div class="kpi-grid">
+      <article class="kpi-card">
+        <span>Validated Saving</span>
+        <strong>${money(totalSaving)}</strong>
+        <small>Akumulasi data tervalidasi</small>
+      </article>
+      <article class="kpi-card">
+        <span>Total Records</span>
+        <strong>${records.length}</strong>
+        <small>Seluruh catatan saving</small>
+      </article>
+      <article class="kpi-card">
+        <span>Pending Validation</span>
+        <strong>${pending}</strong>
+        <small>Belum divalidasi</small>
+      </article>
+      <article class="kpi-card">
+        <span>Validated Records</span>
+        <strong>${validated.length}</strong>
+        <small>Sudah diperiksa</small>
+      </article>
+    </div>
+
+    <div class="panel">
+      <h3>Metode Perhitungan</h3>
+      <p>Cost Saving = Baseline Cost − Actual Cost. Masukkan kedua biaya untuk periode dan volume produksi yang setara. Hanya data berstatus Validated yang masuk ke KPI Validated Saving. Nilai negatif berarti biaya meningkat, bukan penghematan.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Cost Saving Records (${records.length})</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Tanggal</th><th>Area</th><th>Kategori</th><th>Improvement</th>
+            <th>Baseline Cost</th><th>Actual Cost</th><th>Saving</th><th>Status</th><th>Aksi</th>
+          </tr></thead>
+          <tbody>${rows || '<tr><td colspan="9">Belum ada data cost saving.</td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>
+    <div id="savingFormArea"></div>
+  `;
+
+  document.getElementById("newSavingBtn").addEventListener("click", showSavingForm);
+  document.querySelectorAll("[data-saving-delete]").forEach(button => {
+    button.addEventListener("click", () => {
+      if (confirm("Hapus catatan cost saving ini?")) {
+        appData.savings.splice(Number(button.dataset.savingDelete), 1);
+        saveData();
+      }
+    });
+  });
+}
+
+function showSavingForm() {
+  const area = document.getElementById("savingFormArea");
+  area.innerHTML = `
+    <form class="panel cpar-form" id="savingForm">
+      <h3>Input Cost Saving</h3>
+      <div class="form-grid">
+        <label>Tanggal
+          <input type="date" name="date" required>
+        </label>
+        <label>Area Proses
+          <select name="area" required>
+            <option value="">Pilih Area</option>
+            <option>Molding / Sand</option>
+            <option>Melting</option>
+            <option>Pouring</option>
+            <option>Heat Treatment</option>
+            <option>Machining</option>
+            <option>Quality Control</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label>Kategori Saving
+          <select name="category" required>
+            <option value="">Pilih Kategori</option>
+            <option>Material</option>
+            <option>Reject / Rework</option>
+            <option>Labor</option>
+            <option>Energy</option>
+            <option>Consumable</option>
+            <option>Process Improvement</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label>Status Validasi
+          <select name="status" required>
+            <option value="Pending Validation">Pending Validation</option>
+            <option value="Validated">Validated</option>
+          </select>
+        </label>
+        <label>Baseline Cost (Rp)
+          <input type="number" name="baselineCost" min="0" step="1" required>
+        </label>
+        <label>Actual Cost (Rp)
+          <input type="number" name="actualCost" min="0" step="1" required>
+        </label>
+      </div>
+      <label>Deskripsi Improvement
+        <textarea name="description" rows="3" required placeholder="Jelaskan perubahan proses atau sumber penghematan"></textarea>
+      </label>
+      <label>Periode dan Volume Pembanding
+        <textarea name="comparison" rows="2" required placeholder="Contoh: produksi 1.000 pcs, periode Januari 2026"></textarea>
+      </label>
+      <label>Catatan / Bukti Validasi
+        <textarea name="notes" rows="2" placeholder="Nomor dokumen, hasil verifikasi, atau catatan tambahan"></textarea>
+      </label>
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" id="cancelSaving">Batal</button>
+        <button type="submit" class="primary-btn">Simpan Data</button>
+      </div>
+    </form>
+  `;
+
+  const form = document.getElementById("savingForm");
+  form.elements.date.value = new Date().toISOString().slice(0, 10);
+  document.getElementById("cancelSaving").addEventListener("click", () => {
+    area.innerHTML = "";
+  });
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form).entries());
+    const baselineCost = Number(data.baselineCost);
+    const actualCost = Number(data.actualCost);
+    if (!Number.isFinite(baselineCost) || !Number.isFinite(actualCost) || baselineCost < 0 || actualCost < 0) {
+      alert("Biaya harus berupa angka nol atau lebih.");
+      return;
+    }
+    appData.savings.push({
+      ...data,
+      baselineCost,
+      actualCost,
+      createdAt: new Date().toISOString()
+    });
+    saveData();
+    alert("Data Cost Saving berhasil disimpan!");
   });
 }
