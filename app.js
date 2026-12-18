@@ -291,6 +291,8 @@ function renderApp() {
     renderCpar();
   } else if (currentView === "trials") {
     renderTrials();
+  } else if (currentView === "quality") {
+    renderQuality();
   } else {
     renderPlaceholder(currentView);
   }
@@ -517,5 +519,177 @@ function showTrialForm() {
 
     saveData();
     alert("Trial berhasil disimpan!");
+  });
+}
+
+
+function renderQuality() {
+  const records = appData.quality || [];
+  const totalProduction = records.reduce((sum, item) => sum + Number(item.production || 0), 0);
+  const totalReject = records.reduce((sum, item) => sum + Number(item.reject || 0), 0);
+  const totalRate = totalProduction > 0 ? (totalReject / totalProduction) * 100 : 0;
+
+  const rows = records.map((item, index) => {
+    const production = Number(item.production || 0);
+    const reject = Number(item.reject || 0);
+    const rate = production > 0 ? (reject / production) * 100 : 0;
+    return `
+      <tr>
+        <td>${escapeHTML(item.date)}</td>
+        <td>${escapeHTML(item.area)}</td>
+        <td>${escapeHTML(item.product)}</td>
+        <td>${escapeHTML(item.partNumber || "-")}</td>
+        <td>${production.toLocaleString("id-ID")}</td>
+        <td>${reject.toLocaleString("id-ID")}</td>
+        <td>${rate.toFixed(2)}%</td>
+        <td>${escapeHTML(item.defect || "-")}</td>
+        <td><button class="delete-btn" data-quality-delete="${index}">Hapus</button></td>
+      </tr>
+    `;
+  }).join("");
+
+  document.getElementById("viewContainer").innerHTML = `
+    <div class="module-heading">
+      <div>
+        <small>QUALITY DATA & ANALYSIS</small>
+        <h2>Quality Performance</h2>
+        <p>Catat hasil produksi dan reject untuk memantau performa kualitas setiap proses.</p>
+      </div>
+      <button class="primary-btn" id="newQualityBtn">＋ Input Quality Data</button>
+    </div>
+
+    <div class="kpi-grid">
+      <article class="kpi-card">
+        <span>Total Production</span>
+        <strong>${totalProduction.toLocaleString("id-ID")}</strong>
+        <small>Akumulasi seluruh data</small>
+      </article>
+      <article class="kpi-card">
+        <span>Total Reject</span>
+        <strong>${totalReject.toLocaleString("id-ID")}</strong>
+        <small>Akumulasi jumlah reject</small>
+      </article>
+      <article class="kpi-card">
+        <span>Reject Rate</span>
+        <strong>${totalRate.toFixed(2)}%</strong>
+        <small>Reject ÷ production × 100%</small>
+      </article>
+      <article class="kpi-card">
+        <span>Data Records</span>
+        <strong>${records.length}</strong>
+        <small>Jumlah catatan produksi</small>
+      </article>
+    </div>
+
+    <div class="panel">
+      <h3>Rumus Perhitungan</h3>
+      <p>Reject Rate (%) = Total Reject ÷ Total Production × 100%. Perhitungan total menggunakan akumulasi kuantitas, bukan rata-rata persentase tiap baris.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Quality Records (${records.length})</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Tanggal</th><th>Area</th><th>Produk</th><th>Part Number</th>
+            <th>Production</th><th>Reject</th><th>Reject Rate</th><th>Defect</th><th>Aksi</th>
+          </tr></thead>
+          <tbody>${rows || '<tr><td colspan="9">Belum ada data quality. Klik Input Quality Data untuk mulai mencatat.</td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>
+    <div id="qualityFormArea"></div>
+  `;
+
+  document.getElementById("newQualityBtn").addEventListener("click", showQualityForm);
+  document.querySelectorAll("[data-quality-delete]").forEach(button => {
+    button.addEventListener("click", () => {
+      if (confirm("Hapus catatan quality ini?")) {
+        appData.quality.splice(Number(button.dataset.qualityDelete), 1);
+        saveData();
+      }
+    });
+  });
+}
+
+function showQualityForm() {
+  const area = document.getElementById("qualityFormArea");
+  area.innerHTML = `
+    <form class="panel cpar-form" id="qualityForm">
+      <h3>Input Quality Performance</h3>
+      <div class="form-grid">
+        <label>Tanggal
+          <input type="date" name="date" required>
+        </label>
+        <label>Area Proses
+          <select name="area" required>
+            <option value="">Pilih Area</option>
+            <option>Molding / Sand</option>
+            <option>Melting</option>
+            <option>Pouring</option>
+            <option>Heat Treatment</option>
+            <option>Machining</option>
+            <option>Quality Control</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label>Nama Produk
+          <input name="product" required>
+        </label>
+        <label>Part Number
+          <input name="partNumber">
+        </label>
+        <label>Total Production (pcs)
+          <input type="number" name="production" min="1" step="1" required>
+        </label>
+        <label>Total Reject (pcs)
+          <input type="number" name="reject" min="0" step="1" required>
+        </label>
+        <label>Jenis Defect
+          <input name="defect" placeholder="Contoh: Blow Hole, Shrinkage, Crack">
+        </label>
+        <label>PIC
+          <input name="pic">
+        </label>
+      </div>
+      <label>Catatan
+        <textarea name="notes" rows="3" placeholder="Keterangan tambahan (opsional)"></textarea>
+      </label>
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" id="cancelQuality">Batal</button>
+        <button type="submit" class="primary-btn">Simpan Data</button>
+      </div>
+    </form>
+  `;
+
+  const form = document.getElementById("qualityForm");
+  form.elements.date.value = new Date().toISOString().slice(0, 10);
+  document.getElementById("cancelQuality").addEventListener("click", () => {
+    area.innerHTML = "";
+  });
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form).entries());
+    const production = Number(data.production);
+    const reject = Number(data.reject);
+    if (!Number.isInteger(production) || production < 1) {
+      alert("Total production harus berupa bilangan bulat minimal 1.");
+      return;
+    }
+    if (!Number.isInteger(reject) || reject < 0 || reject > production) {
+      alert("Jumlah reject harus bilangan bulat dan tidak boleh melebihi total production.");
+      return;
+    }
+
+    if (!Array.isArray(appData.quality)) appData.quality = [];
+    appData.quality.push({
+      ...data,
+      production,
+      reject,
+      createdAt: new Date().toISOString()
+    });
+    saveData();
+    alert("Data Quality Performance berhasil disimpan!");
   });
 }
