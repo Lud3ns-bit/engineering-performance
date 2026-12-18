@@ -1,9 +1,10 @@
-const CACHE_NAME = "engineering-performance-v1";
+const CACHE_NAME = "engineering-performance-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
+  "./pwa.js",
   "./logo.svg",
   "./manifest.webmanifest",
   "./app-icon-192.svg",
