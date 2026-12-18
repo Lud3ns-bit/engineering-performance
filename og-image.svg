@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101820"/><stop offset="1" stop-color="#1d3442"/></linearGradient><linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0ea5e9"/><stop offset="1" stop-color="#22c55e"/></linearGradient></defs>
+<rect width="1200" height="630" fill="url(#bg)"/><circle cx="1030" cy="80" r="260" fill="#0ea5e9" opacity=".08"/><circle cx="160" cy="610" r="300" fill="#22c55e" opacity=".06"/>
+<rect x="90" y="95" width="82" height="82" rx="20" fill="url(#accent)"/><text x="131" y="150" font-family="Arial,sans-serif" font-size="36" font-weight="700" text-anchor="middle" fill="#fff">EP</text>
+<text x="90" y="270" font-family="Arial,sans-serif" font-size="25" letter-spacing="5" fill="#8fb4c5">PROCESS ENGINEERING</text>
+<text x="90" y="355" font-family="Arial,sans-serif" font-size="62" font-weight="700" fill="#fff">Engineering</text><text x="90" y="430" font-family="Arial,sans-serif" font-size="62" font-weight="700" fill="#fff">Performance Tracker</text>
+<rect x="90" y="475" width="260" height="7" rx="4" fill="url(#accent)"/>
+<text x="90" y="535" font-family="Arial,sans-serif" font-size="25" fill="#c2d2da">CPAR  •  Quality  •  Improvement  •  Cost Saving</text>
+<g transform="translate(860 245)" fill="none" stroke="url(#accent)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M0 230V130h75v100M115 230V70h75v160M230 230V0h75v230"/><path d="M-15 250h335" stroke="#78909c" stroke-width="5"/></g>
+</svg>
