@@ -570,3 +570,91 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
  .analytics-row { grid-template-columns:1fr auto; }
  .analytics-track { grid-column:1 / -1; grid-row:2; }
 }
+
+
+/* Motion polish: entrance, stagger and interactive hover */
+@keyframes epFadeUp {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes epFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.content > .welcome,
+.content > .notice,
+.content > .module-heading,
+.content > .kpi-grid,
+.content > .analytics-grid,
+.content > .panel,
+.content > .cpar-form,
+.content > #recordEditArea,
+.content > #projectFormArea,
+.content > #savingFormArea,
+.content > #trialFormArea,
+.content > #qualityFormArea {
+  animation: epFadeUp .48s cubic-bezier(.2,.7,.2,1) both;
+}
+.content > .notice { animation-delay: .05s; }
+.content > .kpi-grid { animation-delay: .09s; }
+.content > .analytics-grid { animation-delay: .13s; }
+.content > .panel { animation-delay: .16s; }
+.kpi-grid > .kpi-card,
+.analytics-grid > .panel {
+  animation: epFadeUp .5s cubic-bezier(.2,.7,.2,1) both;
+}
+.kpi-grid > .kpi-card:nth-child(1) { animation-delay: .04s; }
+.kpi-grid > .kpi-card:nth-child(2) { animation-delay: .09s; }
+.kpi-grid > .kpi-card:nth-child(3) { animation-delay: .14s; }
+.kpi-grid > .kpi-card:nth-child(4) { animation-delay: .19s; }
+.analytics-grid > .panel:nth-child(1) { animation-delay: .08s; }
+.analytics-grid > .panel:nth-child(2) { animation-delay: .14s; }
+
+.kpi-card,
+.panel {
+  transition: transform .28s cubic-bezier(.2,.7,.2,1),
+              border-color .28s ease,
+              box-shadow .28s ease,
+              background-color .28s ease;
+}
+.primary-btn,
+.btn-cancel,
+.delete-btn,
+.nav-link {
+  transition: transform .2s ease, background-color .2s ease,
+              border-color .2s ease, box-shadow .2s ease, color .2s ease;
+}
+.primary-btn:active,
+.btn-cancel:active,
+.delete-btn:active,
+.nav-link:active {
+  transform: scale(.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .kpi-card:hover,
+  .panel:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255, 138, 53, .58);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .2);
+  }
+  .kpi-card:hover {
+    background: #14212b;
+  }
+  .primary-btn:hover,
+  .btn-cancel:hover,
+  .delete-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .2);
+  }
+  .nav-link:hover {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
