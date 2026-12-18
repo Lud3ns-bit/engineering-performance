@@ -52,6 +52,17 @@ function showRecordEditor(module, index) {
   const controls = fields.map(([key, value]) => {
     const label = key.replace(/([A-Z])/g, " $1").replace(/^./, char => char.toUpperCase());
     const escaped = escapeHTML(value ?? "");
+    const relationSources = {
+      relatedCpar: (appData.cpars || []).map(item => [item.number, item.number + " - " + (item.product || "")]),
+      relatedTrial: (appData.trials || []).map(item => [item.number, item.number + " - " + (item.title || "")]),
+      relatedProject: (appData.projects || []).map(item => [item.number, item.number + " - " + (item.name || "")])
+    };
+    if (relationSources[key]) {
+      const options = relationSources[key].map(([id, title]) =>
+        `<option value="${escapeHTML(id)}" ${String(value || "") === String(id) ? "selected" : ""}>${escapeHTML(title)}</option>`
+      ).join("");
+      return `<label>${escapeHTML(label)}<select name="${escapeHTML(key)}"><option value="">Tidak terkait</option>${options}</select></label>`;
+    }
     if (typeof value === "number") {
       return `<label>${escapeHTML(label)}<input type="number" name="${escapeHTML(key)}" value="${escaped}" step="any"></label>`;
     }
@@ -946,6 +957,12 @@ function showQualityForm() {
       <label>Catatan
         <textarea name="notes" rows="3" placeholder="Keterangan tambahan (opsional)"></textarea>
       </label>
+      <label>CPAR Terkait (Opsional)
+        <select name="relatedCpar">
+          <option value="">Tidak terkait CPAR</option>
+          ${(appData.cpars || []).map(item => `<option value="${escapeHTML(item.number)}">${escapeHTML(item.number)} - ${escapeHTML(item.product || "")}</option>`).join("")}
+        </select>
+      </label>
       <div class="form-actions">
         <button type="button" class="btn-cancel" id="cancelQuality">Batal</button>
         <button type="submit" class="primary-btn">Simpan Data</button>
@@ -1120,6 +1137,18 @@ function showProjectForm() {
         </label>
         <label>Target Selesai
           <input type="date" name="targetDate" required>
+        </label>
+        <label>Trial Terkait (Opsional)
+          <select name="relatedTrial">
+            <option value="">Tidak terkait Trial</option>
+            ${(appData.trials || []).map(item => `<option value="${escapeHTML(item.number)}">${escapeHTML(item.number)} - ${escapeHTML(item.title || "")}</option>`).join("")}
+          </select>
+        </label>
+        <label>CPAR Terkait (Opsional)
+          <select name="relatedCpar">
+            <option value="">Tidak terkait CPAR</option>
+            ${(appData.cpars || []).map(item => `<option value="${escapeHTML(item.number)}">${escapeHTML(item.number)} - ${escapeHTML(item.product || "")}</option>`).join("")}
+          </select>
         </label>
         <label>Progress (%)
           <input type="number" name="progress" min="0" max="100" step="1" value="0" required>
@@ -1349,6 +1378,20 @@ function showSavingForm() {
       <label>Catatan / Bukti Validasi
         <textarea name="notes" rows="2" placeholder="Nomor dokumen, hasil verifikasi, atau catatan tambahan"></textarea>
       </label>
+      <div class="form-grid">
+        <label>Project Terkait (Opsional)
+          <select name="relatedProject">
+            <option value="">Tidak terkait Project</option>
+            ${(appData.projects || []).map(item => `<option value="${escapeHTML(item.number)}">${escapeHTML(item.number)} - ${escapeHTML(item.name || "")}</option>`).join("")}
+          </select>
+        </label>
+        <label>Trial Terkait (Opsional)
+          <select name="relatedTrial">
+            <option value="">Tidak terkait Trial</option>
+            ${(appData.trials || []).map(item => `<option value="${escapeHTML(item.number)}">${escapeHTML(item.number)} - ${escapeHTML(item.title || "")}</option>`).join("")}
+          </select>
+        </label>
+      </div>
       <div class="form-actions">
         <button type="button" class="btn-cancel" id="cancelSaving">Batal</button>
         <button type="submit" class="primary-btn">Simpan Data</button>
