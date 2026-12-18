@@ -287,7 +287,7 @@ function renderApp() {
 
   if (currentView === "dashboard") {
     location.reload();
-  } else if (currentView === "cpar") {
+} else if (currentView === "cpar") {
   renderCpar();
 } else if (currentView === "trials") {
   renderTrials();
