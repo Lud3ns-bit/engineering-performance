@@ -5,7 +5,8 @@ const initialData = {
   cpars: [],
   trials: [],
   projects: [],
-  savings: []
+  savings: [],
+  quality: []
 };
 
 let appData = loadData();
@@ -239,6 +240,147 @@ function showCparForm() {
   });
 }
 
+
+function renderAnnualReport(selectedYear = String(new Date().getFullYear())) {
+  const year = String(selectedYear);
+  const inYear = (item, ...dateFields) => {
+    const date = dateFields.map(field => item[field]).find(value => value);
+    return date ? String(date).slice(0, 4) === year : false;
+  };
+
+  const cpars = (appData.cpars || []).filter(item => inYear(item, "date"));
+  const trials = (appData.trials || []).filter(item => inYear(item, "date"));
+  const quality = (appData.quality || []).filter(item => inYear(item, "date"));
+  const savings = (appData.savings || []).filter(item => inYear(item, "date"));
+  const projects = (appData.projects || []).filter(item =>
+    inYear(item, "startDate", "createdAt")
+  );
+
+  const closedCpars = cpars.filter(item => item.status === "Closed").length;
+  const completedProjects = projects.filter(item => item.status === "Completed").length;
+  const successfulTrials = trials.filter(item =>
+    ["Successful", "Standardized"].includes(item.status)
+  ).length;
+  const totalProduction = quality.reduce((sum, item) => sum + Number(item.production || 0), 0);
+  const totalReject = quality.reduce((sum, item) => sum + Number(item.reject || 0), 0);
+  const rejectRate = totalProduction ? totalReject / totalProduction * 100 : 0;
+  const validatedSaving = savings
+    .filter(item => item.status === "Validated")
+    .reduce((sum, item) => sum + Number(item.baselineCost || 0) - Number(item.actualCost || 0), 0);
+
+  const money = value => new Intl.NumberFormat("id-ID", {
+    style: "currency", currency: "IDR", maximumFractionDigits: 0
+  }).format(Number(value || 0));
+
+  const monthly = Array.from({ length: 12 }, (_, index) => {
+    const month = String(index + 1).padStart(2, "0");
+    const count = items => items.filter(item => {
+      const date = String(item.date || item.startDate || item.createdAt || "");
+      return date.slice(0, 4) === year && date.slice(5, 7) === month;
+    }).length;
+    return { month, cpar: count(cpars), trials: count(trials), quality: count(quality), savings: count(savings), projects: count(projects) };
+  });
+
+  const areaCounts = {};
+  [...trials, ...quality, ...savings, ...projects].forEach(item => {
+    const area = item.area || "Tidak ditentukan";
+    areaCounts[area] = (areaCounts[area] || 0) + 1;
+  });
+  const areaRows = Object.entries(areaCounts).sort((a, b) => b[1] - a[1]).map(([area, count]) =>
+    `<tr><td>${escapeHTML(area)}</td><td>${count}</td></tr>`
+  ).join("");
+
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const monthRows = monthly.map((item, index) => `
+    <tr><td>${monthNames[index]}</td><td>${item.cpar}</td><td>${item.trials}</td><td>${item.quality}</td><td>${item.savings}</td><td>${item.projects}</td></tr>
+  `).join("");
+
+  const years = new Set([String(new Date().getFullYear())]);
+  ["cpars", "trials", "quality", "savings", "projects"].forEach(key => {
+    (appData[key] || []).forEach(item => {
+      const date = item.date || item.startDate || item.createdAt;
+      if (date) years.add(String(date).slice(0, 4));
+    });
+  });
+  const yearOptions = [...years].sort((a, b) => b.localeCompare(a)).map(item =>
+    `<option value="${escapeHTML(item)}" ${item === year ? "selected" : ""}>${escapeHTML(item)}</option>`
+  ).join("");
+
+  document.getElementById("viewContainer").innerHTML = `
+    <div class="module-heading">
+      <div>
+        <small>ENGINEERING PERFORMANCE SUMMARY</small>
+        <h2>Annual Report</h2>
+        <p>Ringkasan aktivitas, kualitas, improvement, dan penghematan Engineering per tahun.</p>
+      </div>
+      <div class="form-actions">
+        <label>Tahun Laporan
+          <select id="reportYear">${yearOptions}</select>
+        </label>
+        <button class="primary-btn" id="exportAnnualReport">Export CSV</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <article class="kpi-card"><span>Total CPAR</span><strong>${cpars.length}</strong><small>${closedCpars} Closed</small></article>
+      <article class="kpi-card"><span>Trial & Improvement</span><strong>${trials.length}</strong><small>${successfulTrials} Successful / Standardized</small></article>
+      <article class="kpi-card"><span>Reject Rate</span><strong>${rejectRate.toFixed(2)}%</strong><small>${totalReject.toLocaleString("id-ID")} reject dari ${totalProduction.toLocaleString("id-ID")} produksi</small></article>
+      <article class="kpi-card"><span>Validated Cost Saving</span><strong>${money(validatedSaving)}</strong><small>Hanya data tervalidasi</small></article>
+    </div>
+
+    <div class="kpi-grid">
+      <article class="kpi-card"><span>Quality Records</span><strong>${quality.length}</strong><small>Catatan inspeksi / produksi</small></article>
+      <article class="kpi-card"><span>Cost Saving Records</span><strong>${savings.length}</strong><small>Seluruh status validasi</small></article>
+      <article class="kpi-card"><span>Engineering Projects</span><strong>${projects.length}</strong><small>${completedProjects} Completed</small></article>
+      <article class="kpi-card"><span>Production Volume</span><strong>${totalProduction.toLocaleString("id-ID")}</strong><small>Total unit tercatat</small></article>
+    </div>
+
+    <div class="panel">
+      <h3>Aktivitas Bulanan — ${escapeHTML(year)}</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Bulan</th><th>CPAR</th><th>Trial</th><th>Quality</th><th>Saving</th><th>Project</th></tr></thead>
+        <tbody>${monthRows}</tbody>
+      </table></div>
+    </div>
+
+    <div class="panel">
+      <h3>Aktivitas Berdasarkan Area</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Area Proses</th><th>Total Aktivitas</th></tr></thead>
+        <tbody>${areaRows || '<tr><td colspan="2">Belum ada data area pada tahun ini.</td></tr>'}</tbody>
+      </table></div>
+    </div>
+    <p class="notice">Laporan ini dihitung dari data yang tersimpan di browser/perangkat ini. Data yang belum diinput tidak akan masuk ke laporan. Project dikelompokkan berdasarkan tanggal mulai (atau tanggal dibuat jika tanggal mulai tidak tersedia).</p>
+  `;
+
+  document.getElementById("reportYear").addEventListener("change", event => {
+    renderAnnualReport(event.target.value);
+  });
+  document.getElementById("exportAnnualReport").addEventListener("click", () => {
+    const headers = ["Bulan", "CPAR", "Trial", "Quality", "Cost Saving", "Project"];
+    const csvRows = [headers, ...monthly.map((item, index) => [
+      monthNames[index], item.cpar, item.trials, item.quality, item.savings, item.projects
+    ])];
+    csvRows.push([]);
+    csvRows.push(["Ringkasan", "Nilai"]);
+    csvRows.push(["Tahun", year], ["Total CPAR", cpars.length], ["CPAR Closed", closedCpars],
+      ["Total Trial", trials.length], ["Trial Successful/Standardized", successfulTrials],
+      ["Total Produksi", totalProduction], ["Total Reject", totalReject],
+      ["Reject Rate (%)", rejectRate.toFixed(2)], ["Validated Saving (IDR)", validatedSaving],
+      ["Total Project", projects.length], ["Project Completed", completedProjects]);
+    const csv = "\uFEFF" + csvRows.map(row => row.map(value =>
+      '"' + String(value ?? "").replace(/"/g, '""') + '"'
+    ).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "engineering-annual-report-" + year + ".csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+}
+
 function renderPlaceholder(view) {
   const titles = {
     trials: "Trial & Improvement",
@@ -297,6 +439,8 @@ function renderApp() {
     renderSavings();
   } else if (currentView === "projects") {
     renderProjects();
+  } else if (currentView === "reports") {
+    renderAnnualReport();
   } else {
     renderPlaceholder(currentView);
   }
