@@ -446,20 +446,68 @@ function renderApp() {
   }
 }
 
-function backupData() {
+function downloadBackup(data, filename = "engineering-performance-backup.json") {
   const blob = new Blob(
-    [JSON.stringify(appData, null, 2)],
+    [JSON.stringify(data, null, 2)],
     { type: "application/json" }
   );
-
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-
   link.href = url;
-  link.download = "engineering-performance-backup.json";
+  link.download = filename;
+  document.body.appendChild(link);
   link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
-  URL.revokeObjectURL(url);
+function backupData() {
+  downloadBackup(appData);
+}
+
+async function restoreData(file) {
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) {
+    alert("File backup terlalu besar. Maksimal ukuran file adalah 10 MB.");
+    return;
+  }
+
+  const requiredKeys = ["cpars", "trials", "projects", "savings", "quality"];
+  let restoredData;
+
+  try {
+    restoredData = JSON.parse(await file.text());
+  } catch {
+    alert("File tidak dapat dibaca atau format JSON tidak valid. Data saat ini tetap aman.");
+    return;
+  }
+
+  if (!restoredData || typeof restoredData !== "object" || Array.isArray(restoredData) ||
+      !requiredKeys.every(key => Array.isArray(restoredData[key]))) {
+    alert("Struktur file backup tidak sesuai. Pastikan file berasal dari Engineering Performance Tracker. Data saat ini tidak berubah.");
+    return;
+  }
+
+  if (!confirm("Restore akan MENGGANTI seluruh data Engineering Performance di browser ini dengan isi file backup. Sebelum mengganti, sistem akan mengunduh backup otomatis dari data saat ini. Lanjutkan?")) {
+    return;
+  }
+
+  const safetyName = "engineering-performance-before-restore-" +
+    new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+  downloadBackup(appData, safetyName);
+
+  const previousData = appData;
+  appData = Object.fromEntries(requiredKeys.map(key => [key, restoredData[key]]));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+  } catch {
+    appData = previousData;
+    alert("Restore gagal karena kapasitas penyimpanan browser tidak mencukupi. Data lama tetap dipertahankan.");
+    return;
+  }
+
+  alert("Restore berhasil. Data dari file backup sudah dimuat pada browser ini.");
+  renderApp();
 }
 
 document.querySelectorAll(".nav-link").forEach(button => {
@@ -470,6 +518,16 @@ document.querySelectorAll(".nav-link").forEach(button => {
 });
 
 document.getElementById("backupBtn").addEventListener("click", backupData);
+
+const restoreBtn = document.getElementById("restoreBtn");
+const restoreFileInput = document.getElementById("restoreFileInput");
+
+restoreBtn.addEventListener("click", () => restoreFileInput.click());
+restoreFileInput.addEventListener("change", async event => {
+  const file = event.target.files[0];
+  await restoreData(file);
+  event.target.value = "";
+});
 
 renderDashboard();
 
