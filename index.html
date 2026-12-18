@@ -1,0 +1,90 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101820">
+  <title>Engineering Performance Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">EP</div>
+      <div>
+        <strong>ENGINEERING</strong>
+        <small>PERFORMANCE TRACKER</small>
+      </div>
+    </div>
+
+    <p class="side-label">WORKSPACE</p>
+    <nav>
+      <button class="nav-link active" data-view="dashboard">▦ Dashboard</button>
+      <button class="nav-link" data-view="cpar">◎ CPAR Management</button>
+      <button class="nav-link" data-view="trials">⚙ Trial & Improvement</button>
+      <button class="nav-link" data-view="quality">◫ Quality Performance</button>
+      <button class="nav-link" data-view="savings">↗ Cost Saving</button>
+      <button class="nav-link" data-view="projects">◇ Engineering Project</button>
+      <button class="nav-link" data-view="reports">▤ Annual Report</button>
+    </nav>
+
+    <div class="storage">
+      <span>●</span>
+      <div><strong>Local Storage</strong><small>Data tersimpan di perangkat ini</small></div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div>
+        <small>PROCESS ENGINEERING / WORKSPACE</small>
+        <h1 id="pageTitle">Dashboard</h1>
+      </div>
+      <button class="primary-btn" id="backupBtn">Backup Data</button>
+    </header>
+
+    <section class="content" id="viewContainer">
+      <div class="welcome">
+        <small>PERFORMANCE OVERVIEW</small>
+        <h2>Engineering at a glance.</h2>
+        <p>Pantau masalah, improvement, kualitas, dan pencapaian engineering.</p>
+      </div>
+
+      <div class="notice">
+        Belum ada data aktual. Mulai dengan memasukkan data CPAR atau Trial & Improvement.
+      </div>
+
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <span>Total CPAR</span>
+          <strong id="kpiCpar">0</strong>
+          <small>Semua laporan tercatat</small>
+        </article>
+        <article class="kpi-card">
+          <span>Open / On Progress</span>
+          <strong id="kpiOpen">0</strong>
+          <small>Perlu tindak lanjut</small>
+        </article>
+        <article class="kpi-card">
+          <span>Trial & Improvement</span>
+          <strong id="kpiTrials">0</strong>
+          <small>Total aktivitas trial</small>
+        </article>
+        <article class="kpi-card">
+          <span>Closed CPAR</span>
+          <strong id="kpiClosed">0</strong>
+          <small>Sudah diselesaikan</small>
+        </article>
+      </div>
+
+      <div class="panel">
+        <h3>Aktivitas Terbaru</h3>
+        <p id="recentActivity">Belum ada aktivitas tercatat.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
