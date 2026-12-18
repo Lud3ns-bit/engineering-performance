@@ -285,14 +285,15 @@ function renderApp() {
     button.classList.toggle("active", button.dataset.view === currentView);
   });
 
-  if (currentView === "dashboard") {
+    if (currentView === "dashboard") {
     location.reload();
-} else if (currentView === "cpar") {
-  renderCpar();
-} else if (currentView === "trials") {
-  renderTrials();
-} else {
-  renderPlaceholder(currentView);
+  } else if (currentView === "cpar") {
+    renderCpar();
+  } else if (currentView === "trials") {
+    renderTrials();
+  } else {
+    renderPlaceholder(currentView);
+  }
 }
 
 function backupData() {
